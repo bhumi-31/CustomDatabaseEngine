@@ -82,16 +82,24 @@ public class DatabaseEngineApp {
     }
     
     private void handleInsert(String[] parts) {
-        if (parts.length >= 4 && parts[1].equalsIgnoreCase("INTO")) {
-            String tableName = parts[2];
-            Table table = database.getTable(tableName);
-            
-            Map<String, Object> data = new HashMap<>();
-            for (int i = 3; i < parts.length; i++) {
-                String[] fieldValue = parts[i].split("=");
+    if (parts.length >= 4 && parts[1].equalsIgnoreCase("INTO")) {
+        String tableName = parts[2];
+        Table table = database.getTable(tableName);
+        
+        Map<String, Object> data = new HashMap<>();
+        
+        // Join all parts after table name and then split by spaces
+        String fieldsString = String.join(" ", Arrays.copyOfRange(parts, 3, parts.length));
+        
+        // Split by spaces but handle quoted values
+        String[] fieldPairs = fieldsString.split("\\s+(?=\\w+=)");
+        
+        for (String pair : fieldPairs) {
+            if (pair.contains("=")) {
+                String[] fieldValue = pair.split("=", 2);
                 if (fieldValue.length == 2) {
-                    String field = fieldValue[0];
-                    String value = fieldValue[1];
+                    String field = fieldValue[0].trim();
+                    String value = fieldValue[1].trim().replaceAll("\"", "");
                     
                     // Try to parse as number, otherwise keep as string
                     try {
@@ -101,13 +109,15 @@ public class DatabaseEngineApp {
                     }
                 }
             }
-            
-            int id = table.insert(data);
-            System.out.println("Record inserted with ID: " + id);
-        } else {
-            System.out.println("Usage: INSERT INTO tablename field1=value1 field2=value2");
         }
+        
+        int id = table.insert(data);
+        System.out.println("Record inserted with ID: " + id);
+        System.out.println("Data inserted: " + data); // Debug line
+    } else {
+        System.out.println("Usage: INSERT INTO tablename field1=value1 field2=value2");
     }
+}
     
     private void handleSelect(String[] parts) {
         if (parts.length >= 4 && parts[1].equals("*") && parts[2].equalsIgnoreCase("FROM")) {
